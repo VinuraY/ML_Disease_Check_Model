@@ -1,6 +1,6 @@
 # Project Lettuce - CNN Build Pipeline
 
-Commercial-grade computer vision system for scanning lettuce plants (via ESP32-CAM feed), detecting diseased or deficient leaves, identifying multi-occurring conditions, and recommending corrective actions.
+Commercial-grade computer vision system for scanning lettuce plants, detecting diseased or deficient leaves, identifying multi-occurring conditions, and recommending corrective actions.
 
 ## Architecture
 
@@ -24,7 +24,23 @@ This system uses a **two-stage** real-time inference pipeline:
 - `/tests`: Placeholder for unit and integration tests.
 
 ## Setup
-Install the dependencies using pip:
+
+### Using Docker (Recommended)
+You can easily set up the environment using Docker. Ensure Docker is installed on your machine.
+
+1. Build the Docker image:
+```bash
+docker build -t lettuce-pipeline .
+```
+
+2. Run the Docker container:
+```bash
+docker run --gpus all -it lettuce-pipeline
+```
+*(Note: Remove `--gpus all` if you are running on a CPU-only machine)*
+
+### Local Setup (Using pip)
+Alternatively, you can install the dependencies locally:
 
 ```bash
 pip install -r requirements.txt
