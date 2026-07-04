@@ -16,7 +16,10 @@ def train(args):
     if pd is None:
         raise ImportError("pandas is required to read dataset CSVs (pip install pandas)")
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if args.device:
+        device = torch.device(args.device)
+    else:
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using device: {device}")
 
     # 1. Load Data
@@ -106,6 +109,7 @@ if __name__ == '__main__':
     parser.add_argument('--learning_rate', type=float, default=1e-4)
     parser.add_argument('--weight_decay', type=float, default=1e-5)
     parser.add_argument('--workers', type=int, default=4, help="Number of DataLoader workers")
+    parser.add_argument('--device', type=str, default=None, help="Device to use for training (e.g., 'cpu', 'cuda', 'cuda:0')")
 
     args = parser.parse_args()
     train(args)

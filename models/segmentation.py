@@ -10,7 +10,7 @@ class LeafSegmenter:
     Stage 1: Leaf Detection & Segmentation using YOLO-seg.
     Locates and isolates each individual leaf in the frame as a separate crop/mask.
     """
-    def __init__(self, model_path='yolov8n-seg.pt', confidence_threshold=0.5):
+    def __init__(self, model_path='yolov8n-seg.pt', confidence_threshold=0.5, device=None):
         """
         Initializes the YOLO segmentation model.
         (yolov8n-seg.pt used as default fallback, can be updated to yolov11-seg weights)
@@ -18,6 +18,8 @@ class LeafSegmenter:
         if YOLO is None:
             raise ImportError("Please install ultralytics to use LeafSegmenter (pip install ultralytics)")
         self.model = YOLO(model_path)
+        if device is not None:
+            self.model.to(device)
         self.confidence_threshold = confidence_threshold
 
     def process_image(self, image):
