@@ -16,6 +16,7 @@ This system uses a **two-stage** real-time inference pipeline:
 - **Explainability:** Applies Grad-CAM overlays per condition to visually indicate symptomatic areas.
 
 ## Directory Structure
+- `/src`: Contains the training scripts (`train.py`) and model training implementations.
 - `/models`: Contains PyTorch model definitions for Segmentation (YOLO) and Diagnosis (ConvNeXt-V2).
 - `/utils`: Contains the rules-based remediation engine and Grad-CAM explainability logic.
 - `/pipeline`: The `main.py` tying the pipeline components into a cohesive inference module.
