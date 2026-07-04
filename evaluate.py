@@ -23,7 +23,10 @@ def evaluate(args):
     if pd is None or roc_auc_score is None:
         raise ImportError("pandas and scikit-learn are required (pip install pandas scikit-learn)")
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if args.device:
+        device = torch.device(args.device)
+    else:
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Evaluating on device: {device}")
 
     # Load Data
@@ -125,6 +128,7 @@ if __name__ == '__main__':
     parser.add_argument('--weights', type=str, default='', help="Path to saved model weights")
     parser.add_argument('--batch_size', type=int, default=32)
     parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--device', type=str, default=None, help="Device to use for evaluation (e.g., 'cpu', 'cuda', 'cuda:0')")
 
     args = parser.parse_args()
     evaluate(args)

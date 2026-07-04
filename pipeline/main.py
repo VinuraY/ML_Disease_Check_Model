@@ -16,7 +16,7 @@ class LettucePipeline:
         self.device = device
 
         # Stage 1
-        self.segmenter = LeafSegmenter(model_path='yolov8n-seg.pt')
+        self.segmenter = LeafSegmenter(model_path='yolov8n-seg.pt', device=self.device)
 
         # Stage 2
         self.diagnoser = PerLeafDiagnoser().to(self.device)
