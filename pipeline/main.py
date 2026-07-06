@@ -78,6 +78,8 @@ class LettucePipeline:
         leaf_regions = self.segmenter.process_image(image_bgr)
         report["num_leaves_detected"] = len(leaf_regions)
 
+        valid_leaves = []
+        valid_tensors = []
         for leaf in leaf_regions:
             crop_bgr = leaf['crop']
             # Only process if crop is valid
@@ -89,27 +91,37 @@ class LettucePipeline:
             # Prepare tensor for Stage 2
             input_tensor = self.transform(crop_rgb).unsqueeze(0).to(self.device)
 
-            # Stage 2: Diagnosis & OOD
-            with torch.no_grad():
-                # We specify different thresholds per class here based on expected distribution/severity
-                class_thresholds = {
-                    "Nitrogen Deficiency": 0.45,
-                    "Phosphorus Deficiency": 0.45,
-                    "Potassium Deficiency": 0.5,
-                    "Calcium Deficiency": 0.4, # More critical for lettuce (tipburn proxy)
-                    "Magnesium Deficiency": 0.5,
-                    "Downy Mildew": 0.6,      # Higher threshold for diseases to avoid false positives
-                    "Bacterial Leaf Spot": 0.6,
-                    "Bottom Rot": 0.6,
-                    "Gray Mold / Botrytis": 0.65,
-                    "Powdery Mildew": 0.6,
-                    "Lettuce Mosaic Virus": 0.7, # High consequence, needs high confidence
-                    "Tipburn": 0.55,
-                    "Bolting Stress": 0.6,
-                    "Healthy": 0.7 # High bar to declare completely healthy
-                }
-                results = self.diagnoser.predict(input_tensor, class_thresholds=class_thresholds)[0]
+            valid_leaves.append(leaf)
+            valid_tensors.append(input_tensor)
 
+        if not valid_tensors:
+            return report
+
+        # Stage 2: Diagnosis & OOD
+        with torch.no_grad():
+            batch_tensor = torch.cat(valid_tensors, dim=0)
+
+            # We specify different thresholds per class here based on expected distribution/severity
+            class_thresholds = {
+                "Nitrogen Deficiency": 0.45,
+                "Phosphorus Deficiency": 0.45,
+                "Potassium Deficiency": 0.5,
+                "Calcium Deficiency": 0.4, # More critical for lettuce (tipburn proxy)
+                "Magnesium Deficiency": 0.5,
+                "Downy Mildew": 0.6,      # Higher threshold for diseases to avoid false positives
+                "Bacterial Leaf Spot": 0.6,
+                "Bottom Rot": 0.6,
+                "Gray Mold / Botrytis": 0.65,
+                "Powdery Mildew": 0.6,
+                "Lettuce Mosaic Virus": 0.7, # High consequence, needs high confidence
+                "Tipburn": 0.55,
+                "Bolting Stress": 0.6,
+                "Healthy": 0.7 # High bar to declare completely healthy
+            }
+            batch_results = self.diagnoser.predict(batch_tensor, class_thresholds=class_thresholds)
+
+        for leaf, results, input_tensor in zip(valid_leaves, batch_results, valid_tensors):
+            crop_bgr = leaf['crop']
             leaf_report = {
                 "box": leaf['box'],
                 "is_unknown": results["is_unknown"],
