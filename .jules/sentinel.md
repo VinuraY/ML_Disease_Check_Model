@@ -1,0 +1,4 @@
+## 2024-05-24 - Insecure Deserialization in PyTorch Model Loading
+**Vulnerability:** Found `torch.load` being used without `weights_only=True` when loading model state dictionaries in `evaluate.py`. This exposes the application to arbitrary code execution (RCE) via insecure deserialization if a maliciously crafted `.pth` or `.pt` file is loaded, as the default behavior uses `pickle`.
+**Learning:** The default behavior of PyTorch's `torch.load` relies on Python's `pickle` module, which is inherently unsafe for untrusted data. Developers often overlook this when saving and loading model weights, assuming the format only contains numerical tensor data, but it can actually contain executable Python objects.
+**Prevention:** Always explicitly pass `weights_only=True` to `torch.load` when loading PyTorch models or state dictionaries. This restricts the unpickler to only loading tensors, primitive types, and dictionaries, thereby preventing RCE vulnerabilities.
