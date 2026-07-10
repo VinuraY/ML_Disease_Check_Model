@@ -1,0 +1,4 @@
+## 2024-03-24 - PyTorch Insecure Deserialization (RCE) via `torch.load`
+**Vulnerability:** The codebase loads PyTorch model weights using `torch.load(args.weights)` without specifying `weights_only=True`. PyTorch's default `torch.load` uses Python's `pickle` module, which is vulnerable to Arbitrary Code Execution (RCE) if a maliciously crafted weights file is loaded.
+**Learning:** PyTorch models loaded from untrusted sources (e.g., user uploads, compromised remote servers) can execute arbitrary code upon deserialization. This is a common pattern in ML codebases that prioritize ease of use over security. The `weights_only=True` parameter was introduced specifically to mitigate this by restricting the unpickler to only load safe types (tensors, basic types) and preventing arbitrary class instantiation.
+**Prevention:** As a strict security convention, all PyTorch models must be loaded securely by explicitly setting `weights_only=True` in `torch.load()`.
