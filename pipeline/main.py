@@ -78,37 +78,50 @@ class LettucePipeline:
         leaf_regions = self.segmenter.process_image(image_bgr)
         report["num_leaves_detected"] = len(leaf_regions)
 
+        valid_leaves = []
+        input_tensors = []
+
         for leaf in leaf_regions:
             crop_bgr = leaf['crop']
             # Only process if crop is valid
             if crop_bgr.size == 0:
                 continue
 
+            valid_leaves.append(leaf)
             crop_rgb = self._preprocess_image(crop_bgr)
+            input_tensors.append(self.transform(crop_rgb))
 
-            # Prepare tensor for Stage 2
-            input_tensor = self.transform(crop_rgb).unsqueeze(0).to(self.device)
+        if not valid_leaves:
+            return report
 
-            # Stage 2: Diagnosis & OOD
-            with torch.no_grad():
-                # We specify different thresholds per class here based on expected distribution/severity
-                class_thresholds = {
-                    "Nitrogen Deficiency": 0.45,
-                    "Phosphorus Deficiency": 0.45,
-                    "Potassium Deficiency": 0.5,
-                    "Calcium Deficiency": 0.4, # More critical for lettuce (tipburn proxy)
-                    "Magnesium Deficiency": 0.5,
-                    "Downy Mildew": 0.6,      # Higher threshold for diseases to avoid false positives
-                    "Bacterial Leaf Spot": 0.6,
-                    "Bottom Rot": 0.6,
-                    "Gray Mold / Botrytis": 0.65,
-                    "Powdery Mildew": 0.6,
-                    "Lettuce Mosaic Virus": 0.7, # High consequence, needs high confidence
-                    "Tipburn": 0.55,
-                    "Bolting Stress": 0.6,
-                    "Healthy": 0.7 # High bar to declare completely healthy
-                }
-                results = self.diagnoser.predict(input_tensor, class_thresholds=class_thresholds)[0]
+        # Prepare batched tensor for Stage 2
+        batched_input = torch.stack(input_tensors).to(self.device)
+
+        # We specify different thresholds per class here based on expected distribution/severity
+        class_thresholds = {
+            "Nitrogen Deficiency": 0.45,
+            "Phosphorus Deficiency": 0.45,
+            "Potassium Deficiency": 0.5,
+            "Calcium Deficiency": 0.4, # More critical for lettuce (tipburn proxy)
+            "Magnesium Deficiency": 0.5,
+            "Downy Mildew": 0.6,      # Higher threshold for diseases to avoid false positives
+            "Bacterial Leaf Spot": 0.6,
+            "Bottom Rot": 0.6,
+            "Gray Mold / Botrytis": 0.65,
+            "Powdery Mildew": 0.6,
+            "Lettuce Mosaic Virus": 0.7, # High consequence, needs high confidence
+            "Tipburn": 0.55,
+            "Bolting Stress": 0.6,
+            "Healthy": 0.7 # High bar to declare completely healthy
+        }
+
+        # Stage 2: Diagnosis & OOD (Batched)
+        with torch.no_grad():
+            batch_results = self.diagnoser.predict(batched_input, class_thresholds=class_thresholds)
+
+        for i, leaf in enumerate(valid_leaves):
+            crop_bgr = leaf['crop']
+            results = batch_results[i]
 
             leaf_report = {
                 "box": leaf['box'],
@@ -139,7 +152,9 @@ class LettucePipeline:
                     if self.explainer:
                         class_idx = self.class_to_idx[cond_name]
                         # We need gradients for Grad-CAM, so we run a forward pass with grad enabled inside explainer
-                        overlay = self.explainer.generate_overlay(input_tensor, crop_bgr, class_idx)
+                        # Explainability requires single image tensor
+                        single_tensor = batched_input[i].unsqueeze(0)
+                        overlay = self.explainer.generate_overlay(single_tensor, crop_bgr, class_idx)
                         diag_info["gradcam_overlay"] = overlay # In a real system, might base64 encode or save to disk
 
                     leaf_report["diagnoses"].append(diag_info)
