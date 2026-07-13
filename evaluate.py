@@ -43,7 +43,8 @@ def evaluate(args):
     model = PerLeafDiagnoser(model_name='convnextv2_base', pretrained=False).to(device)
     if args.weights:
         print(f"Loading weights from {args.weights}")
-        model.load_state_dict(torch.load(args.weights, map_location=device))
+        # SECURITY: Set weights_only=True to prevent arbitrary code execution (RCE) via insecure deserialization
+        model.load_state_dict(torch.load(args.weights, map_location=device, weights_only=True))
     else:
         print("WARNING: No weights provided, evaluating untrained model.")
     model.eval()
