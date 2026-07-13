@@ -78,6 +78,9 @@ class LettucePipeline:
         leaf_regions = self.segmenter.process_image(image_bgr)
         report["num_leaves_detected"] = len(leaf_regions)
 
+        valid_leaves = []
+        input_tensors = []
+
         for leaf in leaf_regions:
             crop_bgr = leaf['crop']
             # Only process if crop is valid
@@ -87,7 +90,12 @@ class LettucePipeline:
             crop_rgb = self._preprocess_image(crop_bgr)
 
             # Prepare tensor for Stage 2
-            input_tensor = self.transform(crop_rgb).unsqueeze(0).to(self.device)
+            input_tensor = self.transform(crop_rgb)
+            valid_leaves.append(leaf)
+            input_tensors.append(input_tensor)
+
+        if valid_leaves:
+            batched_input = torch.stack(input_tensors).to(self.device)
 
             # Stage 2: Diagnosis & OOD
             with torch.no_grad():
@@ -108,43 +116,49 @@ class LettucePipeline:
                     "Bolting Stress": 0.6,
                     "Healthy": 0.7 # High bar to declare completely healthy
                 }
-                results = self.diagnoser.predict(input_tensor, class_thresholds=class_thresholds)[0]
+                batch_results = self.diagnoser.predict(batched_input, class_thresholds=class_thresholds)
 
-            leaf_report = {
-                "box": leaf['box'],
-                "is_unknown": results["is_unknown"],
-                "energy_score": results["energy_score"],
-                "diagnoses": []
-            }
+            for i, leaf in enumerate(valid_leaves):
+                results = batch_results[i]
+                crop_bgr = leaf['crop']
+                # Recreate individual tensor for Grad-CAM
+                input_tensor = input_tensors[i].unsqueeze(0).to(self.device)
 
-            if results["is_unknown"]:
-                leaf_report["diagnoses"].append({
-                    "condition": "Unknown / Unrecognized condition",
-                    "action": "Unrecognized condition detected. Recommend manual inspection and image logging for retraining.",
-                    "sensor_checks": []
-                })
-            else:
-                for cond in results["conditions"]:
-                    cond_name = cond['condition']
-                    remediation = get_remediation(cond_name)
+                leaf_report = {
+                    "box": leaf['box'],
+                    "is_unknown": results["is_unknown"],
+                    "energy_score": results["energy_score"],
+                    "diagnoses": []
+                }
 
-                    diag_info = {
-                        "condition": cond_name,
-                        "confidence": cond['confidence'],
-                        "action": remediation['action'],
-                        "sensor_checks": remediation['sensor_checks']
-                    }
+                if results["is_unknown"]:
+                    leaf_report["diagnoses"].append({
+                        "condition": "Unknown / Unrecognized condition",
+                        "action": "Unrecognized condition detected. Recommend manual inspection and image logging for retraining.",
+                        "sensor_checks": []
+                    })
+                else:
+                    for cond in results["conditions"]:
+                        cond_name = cond['condition']
+                        remediation = get_remediation(cond_name)
 
-                    # Explainability (Grad-CAM)
-                    if self.explainer:
-                        class_idx = self.class_to_idx[cond_name]
-                        # We need gradients for Grad-CAM, so we run a forward pass with grad enabled inside explainer
-                        overlay = self.explainer.generate_overlay(input_tensor, crop_bgr, class_idx)
-                        diag_info["gradcam_overlay"] = overlay # In a real system, might base64 encode or save to disk
+                        diag_info = {
+                            "condition": cond_name,
+                            "confidence": cond['confidence'],
+                            "action": remediation['action'],
+                            "sensor_checks": remediation['sensor_checks']
+                        }
 
-                    leaf_report["diagnoses"].append(diag_info)
+                        # Explainability (Grad-CAM)
+                        if self.explainer:
+                            class_idx = self.class_to_idx[cond_name]
+                            # We need gradients for Grad-CAM, so we run a forward pass with grad enabled inside explainer
+                            overlay = self.explainer.generate_overlay(input_tensor, crop_bgr, class_idx)
+                            diag_info["gradcam_overlay"] = overlay # In a real system, might base64 encode or save to disk
 
-            report["leaf_reports"].append(leaf_report)
+                        leaf_report["diagnoses"].append(diag_info)
+
+                report["leaf_reports"].append(leaf_report)
 
         # Optional: Cross-check vision output against sensor_data here
         # E.g., if Tipburn detected but humidity is 40% (which is fine), might lower confidence
