@@ -43,14 +43,16 @@ class LettucePipeline:
             transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225]),
         ])
 
+        # Cache CLAHE object to reduce overhead
+        self.clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8))
+
     def _preprocess_image(self, image_bgr):
         """
         Applies CLAHE contrast correction and converts to RGB.
         """
         lab = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2LAB)
         l, a, b = cv2.split(lab)
-        clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8))
-        cl = clahe.apply(l)
+        cl = self.clahe.apply(l)
         limg = cv2.merge((cl,a,b))
         rgb_img = cv2.cvtColor(limg, cv2.COLOR_LAB2RGB)
         return rgb_img
