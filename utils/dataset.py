@@ -73,7 +73,13 @@ class LettuceMultiLabelDataset(Dataset):
 
     def __getitem__(self, idx):
         row = self.dataframe.iloc[idx]
-        img_path = os.path.join(self.img_dir, row['image_path'])
+
+        # Securely construct and verify the path to prevent path traversal
+        base_dir = os.path.abspath(self.img_dir)
+        img_path = os.path.abspath(os.path.join(base_dir, row['image_path']))
+
+        if os.path.commonpath([base_dir, img_path]) != base_dir:
+            raise ValueError(f"Path traversal detected: {row['image_path']}")
 
         # Read image
         image = cv2.imread(img_path)
