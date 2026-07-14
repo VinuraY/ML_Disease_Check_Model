@@ -19,5 +19,9 @@ COPY . .
 # Set PYTHONPATH
 ENV PYTHONPATH=/app
 
+# Create a non-root user and change ownership
+RUN useradd -m appuser && chown -R appuser:appuser /app
+USER appuser
+
 # Default command
 CMD ["python3", "pipeline/main.py"]
