@@ -12,6 +12,24 @@ class LettucePipeline:
     Ties together Stage 1 (Segmentation), Stage 2 (Classification),
     OOD detection, Grad-CAM, and the Remediation Engine.
     """
+
+    CLASS_THRESHOLDS = {
+        "Nitrogen Deficiency": 0.45,
+        "Phosphorus Deficiency": 0.45,
+        "Potassium Deficiency": 0.5,
+        "Calcium Deficiency": 0.4, # More critical for lettuce (tipburn proxy)
+        "Magnesium Deficiency": 0.5,
+        "Downy Mildew": 0.6,      # Higher threshold for diseases to avoid false positives
+        "Bacterial Leaf Spot": 0.6,
+        "Bottom Rot": 0.6,
+        "Gray Mold / Botrytis": 0.65,
+        "Powdery Mildew": 0.6,
+        "Lettuce Mosaic Virus": 0.7, # High consequence, needs high confidence
+        "Tipburn": 0.55,
+        "Bolting Stress": 0.6,
+        "Healthy": 0.7 # High bar to declare completely healthy
+    }
+
     def __init__(self, device='cpu'):
         self.device = device
 
@@ -97,25 +115,9 @@ class LettucePipeline:
 
         # Batch process Stage 2
         batch_tensor = torch.stack(input_tensors).to(self.device)
-        class_thresholds = {
-            "Nitrogen Deficiency": 0.45,
-            "Phosphorus Deficiency": 0.45,
-            "Potassium Deficiency": 0.5,
-            "Calcium Deficiency": 0.4, # More critical for lettuce (tipburn proxy)
-            "Magnesium Deficiency": 0.5,
-            "Downy Mildew": 0.6,      # Higher threshold for diseases to avoid false positives
-            "Bacterial Leaf Spot": 0.6,
-            "Bottom Rot": 0.6,
-            "Gray Mold / Botrytis": 0.65,
-            "Powdery Mildew": 0.6,
-            "Lettuce Mosaic Virus": 0.7, # High consequence, needs high confidence
-            "Tipburn": 0.55,
-            "Bolting Stress": 0.6,
-            "Healthy": 0.7 # High bar to declare completely healthy
-        }
 
         with torch.no_grad():
-            batch_results = self.diagnoser.predict(batch_tensor, class_thresholds=class_thresholds)
+            batch_results = self.diagnoser.predict(batch_tensor, class_thresholds=self.CLASS_THRESHOLDS)
 
         for (leaf, crop_bgr, input_tensor_no_batch), results in zip(valid_leaves, batch_results):
             leaf_report = {
