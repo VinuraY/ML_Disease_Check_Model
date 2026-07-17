@@ -62,14 +62,15 @@ class LeafSegmenter:
                 if x2 <= x1 or y2 <= y1:
                     continue
 
-                # Create a binary mask for this specific instance
-                binary_mask = np.zeros((H, W), dtype=np.uint8)
+                crop = orig_img[y1:y2, x1:x2].copy()
+
+                # ⚡ Bolt Optimization: Allocate mask precisely to crop dimensions
+                # instead of creating a full O(H*W) zero array and cropping later.
+                mask_crop = np.zeros((y2 - y1, x2 - x1), dtype=np.uint8)
                 if len(mask_xy) > 0:
                     pts = np.array(mask_xy, dtype=np.int32)
-                    cv2.fillPoly(binary_mask, [pts], 1)
-
-                crop = orig_img[y1:y2, x1:x2].copy()
-                mask_crop = binary_mask[y1:y2, x1:x2].copy()
+                    pts_shifted = pts - np.array([x1, y1])
+                    cv2.fillPoly(mask_crop, [pts_shifted], 1)
 
                 leaf_regions.append({
                     'crop': crop,
