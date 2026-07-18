@@ -14,3 +14,11 @@ Never trust dataset inputs for file loading. Always resolve the final absolute p
 
 **Prevention:**
 Use `os.path.abspath` to resolve the base and target paths, and use `os.path.commonpath([base_dir, resolved_path]) == base_dir` to ensure the target remains within the base bounds before accessing it.
+
+## 2024-07-14 - Fix Unhandled HTTP Errors in JS API Client
+
+**Vulnerability:** The JavaScript client `fetch` call did not check `response.ok` or use a `try-catch` block. Unhandled promise rejections can cause silent failures or expose internal app structure if default error pages leak stack traces, allowing potential DoS or information disclosure.
+
+**Learning:** It is common for quick JavaScript implementations to assume API success. However, network calls are inherently unreliable. Leaving them unhandled violates fail-secure principles.
+
+**Prevention:** All `fetch` requests must be wrapped in `try-catch` blocks. Additionally, check `response.ok` to catch HTTP error statuses explicitly, handling and logging them securely without exposing sensitive internal details to the user.
