@@ -14,3 +14,8 @@ Never trust dataset inputs for file loading. Always resolve the final absolute p
 
 **Prevention:**
 Use `os.path.abspath` to resolve the base and target paths, and use `os.path.commonpath([base_dir, resolved_path]) == base_dir` to ensure the target remains within the base bounds before accessing it.
+
+## 2026-07-19 - Unhandled Promise Rejections in Fetch API Client
+**Vulnerability:** The JavaScript API client (`src/client.js`) failed to handle potential network errors or non-2xx HTTP responses (like 404 or 500 errors). Instead of handling these errors gracefully, it implicitly threw errors, potentially causing crashes or leaking sensitive error stack traces back to calling functions.
+**Learning:** Even internal or simplistic client code needs defensive layers, particularly when interfacing with network boundaries, to fail securely and obfuscate system internals.
+**Prevention:** Always wrap asynchronous network calls in `try-catch` blocks and explicitly verify response codes (e.g. `response.ok` in fetch) before processing payloads.
