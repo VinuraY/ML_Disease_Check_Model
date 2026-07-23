@@ -14,3 +14,12 @@ Never trust dataset inputs for file loading. Always resolve the final absolute p
 
 **Prevention:**
 Use `os.path.abspath` to resolve the base and target paths, and use `os.path.commonpath([base_dir, resolved_path]) == base_dir` to ensure the target remains within the base bounds before accessing it.
+## 2024-07-14 - Fix Docker Privilege Escalation Risk
+**Vulnerability:**
+The Dockerfile built the container to run as the root user by default. This is a privilege escalation vulnerability that could allow an attacker who compromises the container to gain full administrative access to the containerized environment.
+
+**Learning:**
+Docker containers run as root by default unless otherwise specified. When creating production containers, it is critical to adhere to the principle of least privilege by running the application as a non-root user.
+
+**Prevention:**
+Create a dedicated non-root user (e.g., `appuser`) during the image build process, assign appropriate permissions to application directories, and use the `USER` directive to switch to this user before defining the `CMD` or `ENTRYPOINT`.
