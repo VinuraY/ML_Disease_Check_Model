@@ -14,3 +14,13 @@ Never trust dataset inputs for file loading. Always resolve the final absolute p
 
 **Prevention:**
 Use `os.path.abspath` to resolve the base and target paths, and use `os.path.commonpath([base_dir, resolved_path]) == base_dir` to ensure the target remains within the base bounds before accessing it.
+## 2024-07-24 - Fix Dockerfile Root Execution
+
+**Vulnerability:**
+The Dockerfile was configured to run the application as the default `root` user. This violates the Principle of Least Privilege and can lead to privilege escalation vulnerabilities. If an attacker manages to execute arbitrary code within the container, they would have root access, making it easier to break out of the container or cause more significant damage.
+
+**Learning:**
+By default, Docker containers run as root unless specified otherwise. It is a critical security practice to always create and switch to a non-root user in production Dockerfiles.
+
+**Prevention:**
+Always include commands in the Dockerfile to create a non-root user (e.g., `appuser`), change the ownership of the application directory to this user, and use the `USER` directive to switch contexts before the `CMD` instruction.
