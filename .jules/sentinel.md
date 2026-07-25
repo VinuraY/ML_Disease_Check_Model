@@ -14,3 +14,8 @@ Never trust dataset inputs for file loading. Always resolve the final absolute p
 
 **Prevention:**
 Use `os.path.abspath` to resolve the base and target paths, and use `os.path.commonpath([base_dir, resolved_path]) == base_dir` to ensure the target remains within the base bounds before accessing it.
+
+## 2024-07-25 - Insecure JavaScript Fetch Implementation
+**Vulnerability:** The JavaScript client `src/client.js` used the `fetch` API without a `try-catch` block and without checking if `response.ok` was true. This could lead to unhandled promise rejections and potential exposure of sensitive information or internal application state (stack traces) when network errors or non-200 HTTP responses occur.
+**Learning:** Client-side network requests must be resilient against both network-level failures (e.g., DNS resolution, connection refused) and application-level errors (e.g., HTTP 4xx/5xx). Failing to handle these securely can leak context or crash the client.
+**Prevention:** As a security convention for JavaScript API clients, all network requests (e.g., `fetch`) must be wrapped in `try-catch` blocks and explicitly check `response.ok` to handle HTTP errors safely. Errors should be caught, logged securely, and return a generic error message to the consumer.
