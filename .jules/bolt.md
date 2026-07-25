@@ -7,3 +7,8 @@
 **Learning:** Re-creating a static dictionary (like `class_thresholds` with multiple keys and float values) inside a high-frequency method like an inference loop causes unnecessary allocations and wastes cycles.
 
 **Action:** Moved the static `class_thresholds` dictionary to a class attribute (`CLASS_THRESHOLDS`) on the `LettucePipeline` class in `pipeline/main.py`. This significantly reduces overhead, making the method execution faster.
+
+## 2024-07-25 - Prevent O(N * H * W) memory overhead in leaf mask generation
+
+**Learning:** Creating full-frame zero arrays for each bounding box during leaf mask generation in `LeafSegmenter.process_image` causes severe memory overhead `O(N * H * W)`. This is inefficient when only the crop area is needed.
+**Action:** Always allocate mask arrays precisely to the crop dimensions `(crop_h, crop_w)` and shift polygon coordinates to the crop-relative space rather than using full-frame zero arrays for each bounding box.
