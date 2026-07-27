@@ -14,3 +14,12 @@ Never trust dataset inputs for file loading. Always resolve the final absolute p
 
 **Prevention:**
 Use `os.path.abspath` to resolve the base and target paths, and use `os.path.commonpath([base_dir, resolved_path]) == base_dir` to ensure the target remains within the base bounds before accessing it.
+## 2026-07-27 - Unhandled Exceptions and Missing HTTP Error Checks in JS API Client
+**Vulnerability:**
+The `src/client.js` `fetch` request was not wrapped in a `try-catch` block, and there was no check for `response.ok`. This can lead to unhandled promise rejections on network failures, potentially crashing the application or exposing sensitive stack traces to users. Additionally, attempting to parse an error HTML response as JSON would cause unexpected runtime errors.
+
+**Learning:**
+Even simple API clients must defensively handle all modes of failure (network errors, non-200 HTTP statuses). Failing to do so violates the "Fail securely" principle, where errors should be gracefully caught and logged internally without leaking details.
+
+**Prevention:**
+Always wrap network requests (like `fetch` or `axios`) in `try-catch` blocks. After a response is received, explicitly verify `response.ok` (or equivalent status codes) before proceeding to read or parse the payload. When an error is caught, return a generic error message (e.g., `{ error: 'An error occurred' }`) while securely logging the actual exception details internally.
