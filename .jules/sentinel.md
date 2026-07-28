@@ -14,3 +14,12 @@ Never trust dataset inputs for file loading. Always resolve the final absolute p
 
 **Prevention:**
 Use `os.path.abspath` to resolve the base and target paths, and use `os.path.commonpath([base_dir, resolved_path]) == base_dir` to ensure the target remains within the base bounds before accessing it.
+## 2024-07-25 - Fix Privilege Escalation in Dockerfile
+**Vulnerability:**
+The Dockerfile lacked a non-root user and was running the application as the root user. If an attacker exploits a vulnerability in the application (like arbitrary code execution), they would have root access within the container, which increases the likelihood of breaking out of the container or causing widespread damage.
+
+**Learning:**
+Always follow the principle of least privilege. In the context of Docker containers, running applications as root should be avoided whenever possible to mitigate the impact of potential vulnerabilities.
+
+**Prevention:**
+Always create a dedicated non-root user in the Dockerfile using `groupadd` and `useradd`. Change ownership of necessary directories and files using `chown`. Finally, use the `USER` directive to switch to the non-root user before executing the application.
